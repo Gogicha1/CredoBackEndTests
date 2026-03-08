@@ -1,32 +1,65 @@
 package DB;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.PreparedStatement;
-import java.sql.Timestamp;
+import java.sql.*;
 
 public class DBManager {
     private static final String URL = "jdbc:sqlite:test_results.db";
 
-    public static void saveResult(String testName, String status) {
+    private static void createTableIfNotExists(Connection conn) throws Exception {
 
-        String query = """
-            INSERT INTO test_results (test_name, status, execution_time)
-            VALUES (?, ?, ?)
-            ON CONFLICT(test_name)
-            DO UPDATE SET
-            status = excluded.status,
-            execution_time = excluded.execution_time
+        String createTable = """
+            CREATE TABLE IF NOT EXISTS test_results (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                test_name TEXT,
+                status TEXT,
+                execution_time DATETIME
+            )
         """;
 
-        try (Connection conn = DriverManager.getConnection(URL);
-             PreparedStatement ps = conn.prepareStatement(query)) {
+        try (Statement stmt = conn.createStatement()) {
+            stmt.execute(createTable);
+        }
+    }
 
-            ps.setString(1, testName);
-            ps.setString(2, status);
-            ps.setTimestamp(3, new Timestamp(System.currentTimeMillis()));
+    public static void saveResult(String testName, String status) {
 
-            ps.executeUpdate();
+        String updateQuery = """
+            UPDATE test_results
+            SET status = ?, execution_time = ?
+            WHERE test_name = ?
+        """;
+
+        String insertQuery = """
+            INSERT INTO test_results (test_name, status, execution_time)
+            VALUES (?, ?, ?)
+        """;
+
+        try (Connection conn = DriverManager.getConnection(URL)) {
+
+            createTableIfNotExists(conn);
+
+            Timestamp now = new Timestamp(System.currentTimeMillis());
+
+            try (PreparedStatement update = conn.prepareStatement(updateQuery)) {
+
+                update.setString(1, status);
+                update.setTimestamp(2, now);
+                update.setString(3, testName);
+
+                int rowsUpdated = update.executeUpdate();
+
+                if (rowsUpdated == 0) {
+
+                    try (PreparedStatement insert = conn.prepareStatement(insertQuery)) {
+
+                        insert.setString(1, testName);
+                        insert.setString(2, status);
+                        insert.setTimestamp(3, now);
+
+                        insert.executeUpdate();
+                    }
+                }
+            }
 
         } catch (Exception e) {
             e.printStackTrace();

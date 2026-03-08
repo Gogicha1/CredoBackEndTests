@@ -1,55 +1,56 @@
 package Tests;
 
+import Utils.JsonUtil;
 import base.BaseTest;
+import io.qameta.allure.Description;
 import io.restassured.response.Response;
 import API.ApiCalls;
 import models.User;
-import org.testng.Assert;
 import org.testng.annotations.Test;
 import Data.UserDataProvider;
 
 import java.util.List;
 
-public class ApiTests extends BaseTest {
+import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertFalse;
+
+public class UsersApiTests extends BaseTest {
 
     ApiCalls userCalls = new ApiCalls();
 
     @Test
+    @Description("Get All Users Positive")
     public void testGetAllUsers_Positive() {
-
         Response response = userCalls.getUsers();
 
-        Assert.assertEquals(response.statusCode(), 200);
+        assertEquals(response.statusCode(), 200);
 
-        List<User> users = response.jsonPath().getList("", User.class);
+        List<User> users = JsonUtil.parseUsers(response.getBody().asString());
 
-        Assert.assertFalse(users.isEmpty());
+        assertFalse(users.isEmpty());
     }
 
     @Test(dataProvider = "ageFilterData", dataProviderClass = UserDataProvider.class)
+    @Description("Filter Users With Age")
     public void testFilterByAge(int age, int expectedStatus) {
-
         Response response = userCalls.getUsersByAge(age);
 
-        Assert.assertEquals(response.statusCode(), expectedStatus);
+        assertEquals(response.statusCode(), expectedStatus);
     }
 
     @Test(dataProvider = "genderFilterData", dataProviderClass = UserDataProvider.class)
+    @Description("Filter Users By Gender")
     public void testFilterByGender(String gender, int expectedStatus) {
-
         Response response = userCalls.getUsersByGender(gender);
 
-        Assert.assertEquals(response.statusCode(), expectedStatus);
+        assertEquals(response.statusCode(), expectedStatus);
     }
 
     @Test
-    public void testInternalServerError_Negative() {
+    @Description("Get Internal Server Error of Getting Users")
+    public void testInternalServerError() {
+        Response response = userCalls.getUsersServerError();
 
-        Response response = userCalls.getUsers();
-
-        Assert.assertTrue(
-                response.statusCode() == 500 ||
-                        response.statusCode() == 200
-        );
+        assertEquals(response.statusCode(), 500);
     }
 }

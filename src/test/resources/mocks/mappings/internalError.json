@@ -1,0 +1,9 @@
+{
+  "request": {
+    "method": "GET",
+    "urlPath": "/users/error"
+  },
+  "response": {
+    "status": 500
+  }
+}
