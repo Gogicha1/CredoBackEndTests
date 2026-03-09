@@ -36,6 +36,10 @@ public class UsersApiTests extends BaseTest {
         Response response = userCalls.getUsersByAge(age);
 
         assertEquals(response.statusCode(), expectedStatus);
+        if (expectedStatus == 200) {
+            List<User> users = JsonUtil.parseUsers(response.getBody().asString());
+            assertFalse(users.isEmpty());
+        }
     }
 
     @Test(dataProvider = "genderFilterData", dataProviderClass = UserDataProvider.class)
@@ -44,6 +48,10 @@ public class UsersApiTests extends BaseTest {
         Response response = userCalls.getUsersByGender(gender);
 
         assertEquals(response.statusCode(), expectedStatus);
+        if (expectedStatus == 200) {
+            List<User> users = JsonUtil.parseUsers(response.getBody().asString());
+            assertFalse(users.isEmpty());
+        }
     }
 
     @Test
